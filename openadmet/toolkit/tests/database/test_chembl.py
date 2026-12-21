@@ -142,9 +142,17 @@ def test_papp_units_are_scaled_before_relabeling(unit, factor):
 def test_unconvertible_papp_unit_raises_rather_than_being_relabeled():
     # "cm/s" is six orders of magnitude from the label the curator applies, so
     # passing it through unscaled would make the value unrecoverably wrong.
-    df = pd.DataFrame({"standard_value": [1.0], "standard_units": ["cm/s"]})
-    with pytest.raises(ValueError, match="cm/s"):
+    # Include a valid unit alongside "cm/s" to confirm only the unconvertible
+    # unit is reported (and not falsely matched against "10^-6 cm/s").
+    df = pd.DataFrame(
+        {
+            "standard_value": [1.0, 2.0],
+            "standard_units": ["10^-6 cm/s", "cm/s"],
+        }
+    )
+    with pytest.raises(ValueError, match=r"Cannot convert Papp units \['cm/s'\]"):
         papp_to_micro_cm_per_s(df)
+    assert df["standard_units"].tolist() == ["10^-6 cm/s", "cm/s"]
 
 
 @pytest.mark.parametrize(
